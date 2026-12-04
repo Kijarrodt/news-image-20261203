@@ -1,24 +1,42 @@
 #!/usr/bin/env python3
-"""Entrypoint: copy the pre-rendered front page to the output directory.
+"""Entrypoint for the news-image-20261203 entry (Python 3.13, stdlib only).
 
-The image is rendered by render_front.py (development time): a dense
-newspaper front page summing up the world news of Thursday 3 December
-2026. This program only copies entry.png to
-$MAKEFUN_OUTPUT_DIR/entry.png, so both graded runs produce identical
-bytes.
+The front page image is drawn by render_front.py and stored in this
+repository as entry.png. This program's only job is to place that exact
+file at $MAKEFUN_OUTPUT_DIR/entry.png, so both grader runs produce
+identical bytes.
+
+Run:  MAKEFUN_OUTPUT_DIR=out python3 main.py
 """
+
 import os
 import shutil
+import sys
+from pathlib import Path
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(HERE, "entry.png")
+SOURCE = Path(__file__).resolve().with_name("entry.png")
+TARGET_NAME = "entry.png"
 
 
-def main():
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "out")
-    os.makedirs(out_dir, exist_ok=True)
-    shutil.copyfile(SRC, os.path.join(out_dir, "entry.png"))
+def main() -> int:
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    if not out_dir:
+        print("MAKEFUN_OUTPUT_DIR is not set", file=sys.stderr)
+        return 2
+    if not SOURCE.is_file():
+        print(f"missing {SOURCE}", file=sys.stderr)
+        return 2
+    dest = Path(out_dir) / TARGET_NAME
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(SOURCE, dest)
+    with dest.open("rb") as fh:
+        magic = fh.read(8)
+    if magic != b"\x89PNG\r\n\x1a\n":
+        print(f"{dest} is not a PNG", file=sys.stderr)
+        return 2
+    print(f"copied {SOURCE.name} -> {dest} ({dest.stat().st_size} bytes)")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
